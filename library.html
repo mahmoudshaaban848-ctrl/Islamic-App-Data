@@ -107,6 +107,18 @@
             font-family: 'Cairo', sans-serif;
         }
 
+        .book-item:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .book-status {
+            margin-top: 6px;
+            color: var(--accent-color);
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
         .book-item.wide-item {
             grid-column: span 2;
         }
@@ -533,6 +545,19 @@
     const fontDecBtn = document.getElementById('font-dec-btn');
     const themeBtn = document.getElementById('night-toggle-btn');
     const copyBtn = document.getElementById('copy-text-btn');
+    const availableBooks = new Set([
+        'bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah', 'muwatta'
+    ]);
+
+    document.querySelectorAll('.book-item[data-book]').forEach(function (button) {
+        if (availableBooks.has(button.dataset.book)) return;
+        button.disabled = true;
+        button.setAttribute('aria-label', button.innerText.trim() + ' - قيد الإضافة');
+        const status = document.createElement('span');
+        status.className = 'book-status';
+        status.textContent = 'قيد الإضافة';
+        button.appendChild(status);
+    });
 
     let currentBookKey = null;
     let currentBookData = null;
