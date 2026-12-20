@@ -4,97 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>المرجعية الإسلامية - الأذكار والمواقيت</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1e5631">
-    <style>
-        .view { display: none; }
-        .view.active-view { display: block; }
-        .main-menu.active-view { display: grid; }
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.6);
-            z-index: 9999;
-            align-items: center;
-            justify-content: center;
-        }
-        .zekr-time-banner {
-            background: #f4f7f5;
-            border-right-color: #c5a059 !important;
-            color: #1e5631;
-            font-size: 15px;
-            padding: 14px 18px;
-        }
-        .zekr-header-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 13px;
-            color: #666;
-            margin-bottom: 8px;
-            border-bottom: 1px dashed #e0dcd0;
-            padding-bottom: 6px;
-        }
-        .zekr-time-tag {
-            display: inline-block;
-            background: #fdf8ec;
-            border: 1px solid #e2c88b;
-            color: #7a5c19;
-            font-size: 13px;
-            font-weight: bold;
-            padding: 4px 10px;
-            border-radius: 20px;
-            margin-bottom: 10px;
-        }
-        .zekr-text {
-            font-size: 21px !important;
-            line-height: 1.9 !important;
-            text-align: right;
-            margin: 8px 0 14px 0 !important;
-        }
-        .zekr-note {
-            font-size: 14px;
-            color: #1e5631;
-            background: #f4f7f5;
-            padding: 8px 12px;
-            border-radius: 8px;
-            margin-bottom: 12px;
-        }
-        .bottom-nav {
-            background: var(--card, #ffffff);
-            display: flex;
-            justify-content: space-around;
-            padding: 12px;
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            box-shadow: 0 -2px 15px rgba(0, 0, 0, 0.1);
-            box-sizing: border-box;
-            z-index: 100;
-            border-top: 1px solid #e5e5e5;
-        }
-        .nav-link-btn {
-            background: #f0f0f0;
-            padding: 8px 15px;
-            border-radius: 20px;
-            font-weight: bold;
-            text-decoration: none;
-            color: var(--primary, #1e5631);
-            font-size: 0.9rem;
-            border: none;
-            cursor: pointer;
-        }
-        .nav-link-btn.active {
-            background: var(--primary, #1e5631);
-            color: #ffffff;
-        }
-        body {
-            padding-bottom: 85px;
-        }
-    </style>
 </head>
 <body>
 
@@ -110,23 +23,36 @@
 </div>
 
 <div id="home-view" class="main-menu view active-view">
-    <div class="menu-header" style="grid-column: span 2;">
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 10px;">
-            <button id="theme-btn" onclick="AzkarController.toggleTheme()" style="background:none; border:none; font-size: 26px; cursor: pointer;">🌙</button>
-            <h1 style="margin:0;">المرجعية الإسلامية</h1>
-            <div style="width:30px;"></div>
+    <div class="menu-header">
+        <div class="menu-header-top">
+            <button id="theme-btn" class="theme-btn" onclick="AzkarController.toggleTheme()">🌙</button>
+            <h1>المرجعية الإسلامية</h1>
+            <span class="theme-btn-space"></span>
         </div>
-        <p style="color: #c5a059; margin-top: 5px; font-weight: bold;">دليلك الشرعي وحصنك اليومي</p>
+        <p class="menu-sub">دليلك الشرعي وحصنك اليومي</p>
     </div>
 
-    <button class="menu-card" onclick="AzkarController.openSection('morning')">🌅 أذكار الصباح</button>
-    <button class="menu-card" onclick="AzkarController.openSection('evening')">🌆 أذكار المساء</button>
-    <button class="menu-card" onclick="AzkarController.openSection('sleep')">🌙 أذكار النوم</button>
-    <button class="menu-card" onclick="AzkarController.openSection('wake')">☀️ أذكار الاستيقاظ</button>
-    <button class="menu-card" style="grid-column: span 2; background: #1e5631; color: #c5a059;" onclick="AzkarController.openSection('after_prayer')">🟢 أذكار بعد الصلاة</button>
-
-    <button class="menu-card btn-prayer" style="grid-column: span 2;" onclick="Prayer.loadTimes(true)">🕌 مواقيت الصلاة حسب موقعك الحالي</button>
-    <button class="menu-card" style="background: #2c3e50; grid-column: span 2; color: white;" onclick="AzkarController.shareApp()">📤 مشاركة التطبيق</button>
+    <button class="menu-card" onclick="AzkarController.openSection('morning')">
+        <span class="mc-icon">🌅</span><span>أذكار الصباح</span>
+    </button>
+    <button class="menu-card" onclick="AzkarController.openSection('evening')">
+        <span class="mc-icon">🌆</span><span>أذكار المساء</span>
+    </button>
+    <button class="menu-card" onclick="AzkarController.openSection('sleep')">
+        <span class="mc-icon">🌙</span><span>أذكار النوم</span>
+    </button>
+    <button class="menu-card" onclick="AzkarController.openSection('wake')">
+        <span class="mc-icon">☀️</span><span>أذكار الاستيقاظ</span>
+    </button>
+    <button class="menu-card wide green" onclick="AzkarController.openSection('after_prayer')">
+        <span class="mc-icon">🟢</span><span>أذكار بعد الصلاة</span>
+    </button>
+    <button class="menu-card wide" onclick="location.href='times.html'">
+        <span class="mc-icon">🕌</span><span>مواقيت الصلاة والقبلة</span>
+    </button>
+    <button class="menu-card wide dark" onclick="AzkarController.shareApp()">
+        <span class="mc-icon">📤</span><span>مشاركة التطبيق</span>
+    </button>
 
     <div id="daily-tip" class="daily-tip-box"></div>
 </div>
@@ -134,7 +60,7 @@
 <div id="azkar-view" class="view">
     <div class="header-nav">
         <button class="nav-btn" onclick="App.goHome()">🏠 القائمة</button>
-        <h3 id="section-title" style="margin:0; font-size: 18px; color: #c5a059;"></h3>
+        <h3 id="section-title"></h3>
         <button id="reset-nav-btn" class="nav-btn reset-btn" onclick="AzkarController.showResetModal()">🔄 تصفير</button>
     </div>
     <div id="azkar-list"></div>
