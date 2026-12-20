@@ -1,36 +1,377 @@
 /* ===============================
-   المرجعية الإسلامية 5.0
-   تصميم احترافي شامل
+   المرجعية الإسلامية 5.1
 ================================ */
 
 :root {
-    --primary: #1B5E20;
-    --primary-light: #2E7D32;
+    --primary: #1e5631;
+    --primary-light: #2e7d4a;
+    --gold: #c5a059;
     --bg: #F4F6F8;
     --card: #ffffff;
     --text: #222;
     --muted: #666;
+    --soft: #eef5f1;
+    --line: #e6e9ec;
     --radius: 14px;
     --shadow: 0 4px 12px rgba(0,0,0,0.06);
 }
 
 body {
     margin: 0;
+    padding-bottom: 85px;
     font-family: 'Cairo', sans-serif;
     background: var(--bg);
     color: var(--text);
     transition: 0.3s ease;
 }
 
-/* 🔷 الوضع الليلي */
 body.dark-mode {
     --bg: #121212;
     --card: #1E1E1E;
     --text: #f1f1f1;
     --muted: #aaa;
+    --soft: #1f2b24;
+    --line: #2c2c2c;
 }
 
-/* 🔷 HEADER */
+.view { display: none; }
+.active-view { display: block; }
+
+/* ===== الصفحة الرئيسية ===== */
+.main-menu.active-view {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 0 14px 16px;
+}
+
+.menu-header {
+    grid-column: span 2;
+    margin: 0 -14px 6px;
+    padding: 16px 16px 22px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+    text-align: center;
+    border-radius: 0 0 28px 28px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+}
+
+.menu-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.menu-header h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+.theme-btn {
+    background: rgba(255,255,255,0.16);
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.theme-btn-space { width: 40px; }
+
+.menu-sub {
+    margin: 6px 0 0;
+    color: #f1e6c2;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.menu-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 8px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s ease;
+}
+
+.menu-card:active { transform: scale(0.97); }
+
+.mc-icon { font-size: 1.9rem; line-height: 1; }
+
+.menu-card.wide {
+    grid-column: span 2;
+    flex-direction: row;
+    gap: 10px;
+    padding: 16px;
+}
+
+.menu-card.wide .mc-icon { font-size: 1.5rem; }
+
+.menu-card.green {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #f1e6c2;
+    border: none;
+}
+
+.menu-card.dark {
+    background: #2c3e50;
+    color: #fff;
+    border: none;
+}
+
+.daily-tip-box {
+    grid-column: span 2;
+    background: var(--card);
+    border-right: 5px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    line-height: 1.9;
+    color: var(--text);
+}
+
+/* ===== صفحة الأذكار ===== */
+.header-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--primary);
+    padding: 10px 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+
+.header-nav h3 {
+    flex: 1;
+    margin: 0;
+    text-align: center;
+    color: #f1e6c2;
+    font-size: 1.1rem;
+}
+
+.header-nav .nav-btn {
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+#azkar-list { padding: 12px 14px; }
+
+.zekr-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+}
+
+.zekr-card.completed {
+    border-color: #43a047;
+    background: linear-gradient(0deg, rgba(67,160,71,0.08), rgba(67,160,71,0.08)), var(--card);
+}
+
+.zekr-time-banner {
+    background: var(--soft);
+    color: var(--primary);
+    border: none;
+    border-right: 4px solid var(--gold);
+    border-radius: 12px;
+    padding: 10px 14px;
+    box-shadow: none;
+    font-size: 0.95rem;
+}
+
+body.dark-mode .zekr-time-banner { color: #9fd3ae; }
+
+.zekr-header-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.zekr-index, .zekr-target {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 12px;
+    border-radius: 20px;
+}
+
+.zekr-index { background: var(--soft); color: var(--primary); }
+.zekr-target { background: #fdf4df; color: #8a6417; }
+
+body.dark-mode .zekr-index { color: #9fd3ae; }
+body.dark-mode .zekr-target { background: #3a3118; color: #e2c88b; }
+
+.zekr-time-tag { display: none; }
+
+.zekr-text {
+    font-size: 1.3rem;
+    line-height: 2.05;
+    color: var(--text);
+    text-align: right;
+    margin: 6px 0 14px;
+}
+
+.zekr-note {
+    font-size: 0.9rem;
+    color: var(--primary);
+    background: var(--soft);
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.counter-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0 2px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.counter-box > span { display: none; }
+
+.counter-box::after {
+    content: 'اضغط للعدّ';
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.count-circle {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+    font-size: 1.9rem;
+    font-weight: 700;
+    border: 4px solid #dcebe0;
+    box-shadow: 0 6px 14px rgba(30,86,49,0.3);
+    transition: transform 0.12s ease;
+}
+
+.counter-box:active .count-circle { transform: scale(0.92); }
+
+.zekr-card.completed .count-circle {
+    background: var(--gold);
+    border-color: #f5ebd2;
+    box-shadow: 0 6px 14px rgba(197,160,89,0.35);
+    font-size: 0;
+}
+
+.zekr-card.completed .count-circle::before {
+    content: '✓';
+    font-size: 2.1rem;
+    color: #fff;
+}
+
+.zekr-card.completed .counter-box::after { content: 'تمّ بحمد الله'; }
+
+/* ===== نافذة التصفير ===== */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-content {
+    background: var(--card);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 22px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+}
+
+.modal-content h3 { margin: 0 0 8px; color: var(--primary); }
+body.dark-mode .modal-content h3 { color: #9fd3ae; }
+.modal-content p { margin: 0; color: var(--muted); }
+
+.modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+
+.modal-btns button {
+    flex: 1;
+    border: none;
+    border-radius: 12px;
+    padding: 11px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.confirm-ok { background: #c0392b; color: #fff; }
+.confirm-cancel { background: var(--soft); color: var(--text); }
+
+/* ===== الشريط السفلي ===== */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-around;
+    padding: 12px;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 15px rgba(0,0,0,0.1);
+    z-index: 100;
+}
+
+.nav-link-btn {
+    background: var(--soft);
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--primary);
+    font-size: 0.9rem;
+}
+
+body.dark-mode .nav-link-btn { color: #9fd3ae; }
+
+.nav-link-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+/* ===== أنماط الصفحات الأخرى (الإعدادات وغيرها) ===== */
 .app-header {
     background: var(--primary);
     color: white;
@@ -40,10 +381,7 @@ body.dark-mode {
     align-items: center;
 }
 
-.header-title {
-    font-size: 18px;
-    font-weight: 600;
-}
+.header-title { font-size: 18px; font-weight: 600; }
 
 .header-actions button {
     background: transparent;
@@ -53,24 +391,9 @@ body.dark-mode {
     cursor: pointer;
 }
 
-/* 🔷 MAIN */
-main {
-    padding: 15px;
-}
+main { padding: 15px; }
 
-.view {
-    display: none;
-}
-
-.active-view {
-    display: block;
-}
-
-/* 🔷 الصفحة الرئيسية */
-.home-grid {
-    display: grid;
-    gap: 15px;
-}
+.home-grid { display: grid; gap: 15px; }
 
 .home-grid button {
     background: var(--card);
@@ -83,18 +406,9 @@ main {
     transition: 0.3s ease;
 }
 
-.home-grid button:hover {
-    background: var(--primary-light);
-    color: white;
-}
+.home-grid button:hover { background: var(--primary-light); color: white; }
 
-/* 🔷 عنوان الصفحة */
-.view-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 15px;
-}
+.view-header { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
 
 .view-header button {
     background: var(--primary);
@@ -105,11 +419,8 @@ main {
     cursor: pointer;
 }
 
-.view-header h2 {
-    margin: 0;
-}
+.view-header h2 { margin: 0; }
 
-/* 🔷 البطاقات العامة */
 .card {
     background: var(--card);
     padding: 15px;
@@ -119,17 +430,8 @@ main {
     line-height: 1.8;
 }
 
-/* 🔷 التسبيح */
-.tasbeeh-container {
-    text-align: center;
-    margin-top: 30px;
-}
-
-#tasbeeh-counter {
-    font-size: 50px;
-    font-weight: bold;
-    margin-bottom: 20px;
-}
+.tasbeeh-container { text-align: center; margin-top: 30px; }
+#tasbeeh-counter { font-size: 50px; font-weight: bold; margin-bottom: 20px; }
 
 .tasbeeh-container button {
     background: var(--primary);
@@ -141,7 +443,6 @@ main {
     cursor: pointer;
 }
 
-/* 🔷 الإعدادات */
 .settings-item {
     display: flex;
     justify-content: space-between;
@@ -153,7 +454,6 @@ main {
     margin-bottom: 10px;
 }
 
-/* 🔷 البحث */
 #search-input {
     width: 100%;
     padding: 12px;
@@ -162,11 +462,7 @@ main {
     margin-bottom: 15px;
 }
 
-/* 🔷 مواقيت الصلاة */
-#prayer-times {
-    display: grid;
-    gap: 10px;
-}
+#prayer-times { display: grid; gap: 10px; }
 
 .prayer-card {
     background: var(--card);
@@ -177,7 +473,6 @@ main {
     justify-content: space-between;
 }
 
-/* 🔷 FOOTER */
 .app-footer {
     text-align: center;
     padding: 12px;
