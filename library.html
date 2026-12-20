@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>مجمع الكتب الإسلامية</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a4d3e">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -185,16 +187,20 @@
         }
 
         .reader-close-btn {
-            background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            color: #ffffff;
-            border-radius: 50%;
-            width: 34px;
-            height: 34px;
+            background: var(--accent-color);
+            border: none;
+            color: var(--primary-color);
+            border-radius: 20px;
+            padding: 8px 20px;
             font-weight: 700;
+            font-size: 0.95rem;
             cursor: pointer;
             flex-shrink: 0;
             font-family: 'Cairo', sans-serif;
+        }
+
+        .reader-close-btn:active {
+            transform: scale(0.96);
         }
 
         .reader-toolbar {
@@ -493,7 +499,7 @@
             <h3 id="reader-book-title">عنوان الكتاب</h3>
             <small id="reader-book-author">المؤلف</small>
         </div>
-        <button type="button" class="reader-close-btn" id="close-reader-btn" title="إغلاق">✕</button>
+        <button type="button" class="reader-close-btn" id="close-reader-btn" title="رجوع إلى المكتبة">رجوع</button>
     </div>
 
     <div class="reader-toolbar">
@@ -528,7 +534,10 @@
 <script src="remote-books.js"></script>
 <script>
 (function () {
-    const STORAGE_PREFIX = 'islamic_library_book_v1_';
+    const STORAGE_PREFIX = 'islamic_library_book_v2_';
+    const OLD_PREFIX = 'islamic_library_book_v1_';
+    const POS_PREFIX = 'islamic_library_pos_v1_';
+    const PREFS_KEY = 'islamic_library_prefs_v1';
 
     const overlay = document.getElementById('reader-overlay');
     const titleEl = document.getElementById('reader-book-title');
@@ -564,6 +573,39 @@
     let currentChapterIndex = 0;
     let isOfflineNotice = false;
     let fontSizeRem = 1.0;
+    let historyPushed = false;
+
+    // تنظيف النسخ القديمة المحفوظة (كانت تحتوي نصوصًا ناقصة)
+    try {
+        Object.keys(localStorage).forEach(function (k) {
+            if (k.indexOf(OLD_PREFIX) === 0) localStorage.removeItem(k);
+        });
+    } catch (e) {}
+
+    function loadPrefs() {
+        try {
+            return JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function savePrefs() {
+        try {
+            localStorage.setItem(PREFS_KEY, JSON.stringify({
+                night: !!(overlay && overlay.classList.contains('night-mode')),
+                font: fontSizeRem
+            }));
+        } catch (e) {}
+    }
+
+    (function applySavedPrefs() {
+        const prefs = loadPrefs();
+        if (prefs.night && overlay) overlay.classList.add('night-mode');
+        if (typeof prefs.font === 'number' && prefs.font >= 0.85 && prefs.font <= 1.6) {
+            fontSizeRem = prefs.font;
+        }
+    })();
 
     function getStorageKey(bookKey) {
         return STORAGE_PREFIX + bookKey;
@@ -587,8 +629,23 @@
         try {
             localStorage.setItem(getStorageKey(bookKey), JSON.stringify(data));
         } catch (e) {
-            // تجاهل خطأ امتلاء الذاكرة إن حدث
+            // الكتب الكبيرة لا تتسع هنا، وتُحفظ بطريقة أخرى في remote-books.js
         }
+    }
+
+    function getSavedPos(bookKey) {
+        try {
+            const v = parseInt(localStorage.getItem(POS_PREFIX + bookKey), 10);
+            return isNaN(v) ? 0 : v;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    function savePos(bookKey, idx) {
+        try {
+            localStorage.setItem(POS_PREFIX + bookKey, String(idx));
+        } catch (e) {}
     }
 
     function openOverlay() {
@@ -596,14 +653,34 @@
         overlay.style.display = 'flex';
         overlay.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        if (!historyPushed) {
+            try {
+                history.pushState({ reader: true }, '');
+                historyPushed = true;
+            } catch (e) {}
+        }
     }
 
-    function closeOverlay() {
+    function hideOverlay() {
         if (!overlay) return;
         overlay.style.display = 'none';
         overlay.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
     }
+
+    function closeOverlay() {
+        hideOverlay();
+        if (historyPushed) {
+            historyPushed = false;
+            try { history.back(); } catch (e) {}
+        }
+    }
+
+    // زر الرجوع في الهاتف يغلق القارئ بدل مغادرة الصفحة
+    window.addEventListener('popstate', function () {
+        historyPushed = false;
+        hideOverlay();
+    });
 
     function applyFontSize() {
         if (chapterTextEl) {
@@ -616,7 +693,7 @@
         currentBookData = null;
         if (titleEl) titleEl.textContent = 'جاري تحميل الكتاب...';
         if (authorEl) authorEl.textContent = 'يرجى الانتظار';
-        if (introEl) introEl.textContent = 'يتم الآن تنزيل الكتاب وحفظه على جهازك للقراءة من داخل التطبيق.';
+        if (introEl) introEl.textContent = 'يتم الآن تنزيل الكتاب وحفظه على جهازك. التحميل الأول قد يستغرق دقيقة، وبعده يعمل الكتاب بدون إنترنت.';
         if (chapterSelect) {
             chapterSelect.innerHTML = '<option value="0">جاري التحميل...</option>';
             chapterSelect.disabled = true;
@@ -634,10 +711,10 @@
     function showOfflineState(bookKey) {
         isOfflineNotice = true;
         currentBookData = null;
-        if (titleEl) titleEl.textContent = 'تنبيه الاتصال بالإنترنت';
+        if (titleEl) titleEl.textContent = 'تعذّر فتح الكتاب';
         if (authorEl) authorEl.textContent = 'الكتاب غير محفوظ على الجهاز بعد';
         if (introEl) {
-            introEl.textContent = 'هذا الكتاب لم يتم تنزيله على هاتفك من قبل، ولا يتوفر اتصال بالإنترنت حالياً.';
+            introEl.textContent = 'لم يتم تنزيل هذا الكتاب على هاتفك من قبل، ولا يتوفر اتصال بالإنترنت حالياً.';
         }
         if (chapterSelect) {
             chapterSelect.innerHTML = '<option value="0">بانتظار الاتصال بالإنترنت</option>';
@@ -649,7 +726,7 @@
                 'لتنزيل الكتاب وحفظه على جهازك لاستخدامه لاحقاً من داخل التطبيق:\n\n' +
                 '1. قم بتشغيل شبكة Wi-Fi أو بيانات الهاتف (4G/5G).\n' +
                 '2. اضغط على زر «↻ إعادة المحاولة» بالأسفل.\n' +
-                '3. بعد اكتمال التنزيل سيتم حفظ الكتاب تلقائياً على هاتفك.';
+                '3. انتظر حتى يظهر الكتاب كاملاً، وبعدها يعمل بدون إنترنت.';
         }
         if (prevBtn) prevBtn.disabled = true;
         if (nextBtn) {
@@ -684,6 +761,7 @@
             nextBtn.textContent = 'التالي →';
             nextBtn.disabled = currentChapterIndex >= total - 1;
         }
+        if (currentBookKey) savePos(currentBookKey, currentChapterIndex);
     }
 
     function renderBook(bookData) {
@@ -707,7 +785,8 @@
         }
 
         applyFontSize();
-        renderChapter(0);
+        const startAt = currentBookKey ? getSavedPos(currentBookKey) : 0;
+        renderChapter(startAt);
         openOverlay();
     }
 
@@ -732,11 +811,6 @@
         const cached = readCachedBook(bookKey);
         if (cached) {
             renderBook(cached);
-            return;
-        }
-
-        if (navigator.onLine === false) {
-            showOfflineState(bookKey);
             return;
         }
 
@@ -793,14 +867,6 @@
         closeBtn.addEventListener('click', closeOverlay);
     }
 
-    if (overlay) {
-        overlay.addEventListener('click', function (e) {
-            if (e.target === overlay) {
-                closeOverlay();
-            }
-        });
-    }
-
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && overlay && overlay.style.display === 'flex') {
             closeOverlay();
@@ -811,6 +877,7 @@
         fontIncBtn.addEventListener('click', function () {
             fontSizeRem = Math.min(1.6, fontSizeRem + 0.1);
             applyFontSize();
+            savePrefs();
         });
     }
 
@@ -818,12 +885,14 @@
         fontDecBtn.addEventListener('click', function () {
             fontSizeRem = Math.max(0.85, fontSizeRem - 0.1);
             applyFontSize();
+            savePrefs();
         });
     }
 
     if (themeBtn && overlay) {
         themeBtn.addEventListener('click', function () {
             overlay.classList.toggle('night-mode');
+            savePrefs();
         });
     }
 
@@ -851,6 +920,12 @@
             } catch (e) {
                 // تجاهل الخطأ إن لم تسمح الصلاحيات
             }
+        });
+    }
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () {});
         });
     }
 })();
