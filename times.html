@@ -1,312 +1,289 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مواقيت الصلاة - النسخة الاحترافية</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary-color: #2c5e50; 
-            --accent-color: #d4af37;  
-            --bg-color: #f4f7f6;
-            --white: #ffffff;
-        }
-
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: var(--bg-color);
-            margin: 0; padding: 0;
-            display: flex; flex-direction: column; min-height: 100vh;
-        }
-
-        header {
-            background-color: var(--primary-color);
-            color: var(--white);
-            padding: 20px; text-align: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-        }
-
-        #app-container {
-            flex: 1; padding: 15px; max-width: 500px; margin: 0 auto; width: 100%;
-            box-sizing: border-box;
-        }
-
-        .control-panel {
-            background: white; padding: 15px; border-radius: 15px;
-            margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-        }
-
-        label { display: block; margin-bottom: 8px; font-weight: bold; color: var(--primary-color); }
-
-        select {
-            width: 100%; padding: 12px; border-radius: 10px;
-            font-family: 'Cairo'; border: 2px solid #eee; margin-bottom: 15px;
-            font-size: 1rem;
-        }
-
-        .gps-btn {
-            width: 100%; background: var(--primary-color); color: white;
-            border: none; padding: 12px; border-radius: 10px;
-            font-family: 'Cairo'; font-weight: bold; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-
-        .prayer-card {
-            background: var(--white); border-radius: 15px;
-            padding: 18px; margin-bottom: 12px;
-            display: flex; justify-content: space-between; align-items: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            border-right: 6px solid #ddd;
-            transition: 0.3s;
-        }
-
-        .prayer-card.next-prayer {
-            border-right-color: var(--accent-color);
-            background: #fffdf5;
-            transform: scale(1.02);
-            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
-        }
-
-        .prayer-name { font-size: 1.2rem; font-weight: bold; color: var(--primary-color); }
-        .prayer-time { font-size: 1.2rem; font-weight: bold; color: #444; }
-
-        nav.bottom-nav {
-            background: var(--white); display: flex;
-            justify-content: space-around; padding: 12px;
-            position: sticky; bottom: 0;
-            box-shadow: 0 -2px 15px rgba(0,0,0,0.1);
-        }
-
-        .nav-btn {
-            background: #f0f0f0; border: none; padding: 10px 20px;
-            border-radius: 25px; font-family: 'Cairo';
-            font-weight: bold; text-decoration: none; color: var(--primary-color);
-        }
-
-        .nav-btn.active { background: var(--primary-color); color: white; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مواقيت الصلاة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#1e5631;--gold:#c5a059;--bg:#f4f7f6;--w:#fff}
+*{box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:var(--bg);margin:0;padding-bottom:90px}
+header{background:var(--p);color:#fff;padding:18px;text-align:center;border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:1.4rem}
+#hijri-date{font-size:.9rem;opacity:.9;margin-top:4px}
+#place-name{font-size:.85rem;color:#f1e6c2;margin-top:2px}
+.wrap{max-width:520px;margin:0 auto;padding:14px}
+.panel{background:var(--w);padding:14px;border-radius:16px;box-shadow:0 3px 10px rgba(0,0,0,.06);margin-bottom:14px}
+.panel label{display:block;font-weight:700;color:var(--p);margin:0 0 6px}
+.row{display:flex;gap:8px}
+input,select{width:100%;padding:12px;border:2px solid #e6e6e6;border-radius:10px;font-family:inherit;font-size:1rem}
+.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-family:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.full{width:100%;margin-top:10px}
+.btn.gold{background:var(--gold)}
+#results button{display:block;width:100%;text-align:right;background:#f6f8f7;border:1px solid #e3e8e5;border-radius:10px;padding:10px 12px;margin-top:8px;font-family:inherit;font-size:.95rem;cursor:pointer}
+#msg{text-align:center;color:#8a6d1d;background:#fdf8ec;border-radius:12px;padding:12px;margin-bottom:12px;display:none}
+.prayer-card{background:var(--w);border-radius:14px;padding:16px 18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;border-right:6px solid #ddd;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.prayer-card.next{border-right-color:var(--gold);background:#fffdf5;box-shadow:0 4px 14px rgba(197,160,89,.25)}
+.pn{font-size:1.15rem;font-weight:700;color:var(--p)}
+.pt{font-size:1.15rem;font-weight:700;color:#444}
+.qibla{background:#f4f7f0;margin:14px;padding:22px 14px;border-radius:28px;text-align:center;border:2px solid #a4be35;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.qibla h3{margin:0;color:#5b7527}
+#current-degree{font-size:2.6rem;margin:4px 0;color:#a4be35}
+#compass-container{position:relative;width:250px;height:250px;margin:16px auto;background:#fff;border:6px solid #a4be35;border-radius:50%}
+.dir{position:absolute;font-weight:700;font-size:1.1rem}
+#qibla-needle{position:absolute;inset:0;transition:transform .2s}
+#green-arrow{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:25px solid #2ecc71}
+#kaaba{position:absolute;top:38px;left:50%;transform:translateX(-50%);font-size:1.8rem}
+.dot{position:absolute;top:50%;left:50%;width:40px;height:40px;background:#3498db;border:4px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}
+#qibla-status{font-size:.9rem;color:#7f8c8d}
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;background:var(--w);display:flex;justify-content:space-around;padding:12px;box-shadow:0 -2px 15px rgba(0,0,0,.1);z-index:100}
+.nav-btn{background:#f0f0f0;padding:8px 15px;border-radius:20px;font-weight:700;text-decoration:none;color:var(--p);font-size:.9rem}
+.nav-btn.active{background:var(--p);color:#fff}
+</style>
 </head>
 <body>
-
 <header>
-    <h1>مواقيت الصلاة</h1>
-    <div id="hijri-date" style="font-size: 0.9rem; opacity: 0.9;">جاري التحميل...</div>
+  <h1>🕌 مواقيت الصلاة</h1>
+  <div id="hijri-date"></div>
+  <div id="place-name"></div>
 </header>
-<div id="qibla-section" style="background: #f4f7f0; margin: 15px; padding: 25px 15px; border-radius: 30px; text-align: center; color: #333; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 2px solid #a4be35;">
-    
-    <h3 id="qibla-header" style="color: #5b7527; font-weight: bold;">اتجاه الكعبة: <span id="qibla-angle-text">...</span>°</h3>
-    <h1 id="current-degree" style="font-size: 3rem; margin: 5px 0; color: #a4be35;">0°</h1>
 
-    <div id="compass-container" style="position: relative; width: 260px; height: 260px; margin: 20px auto; background: white; border: 6px solid #a4be35; border-radius: 50%; box-shadow: 0 5px 15px rgba(0,0,0,0.05);">
-        
-        <div id="compass-face" style="position: absolute; width: 100%; height: 100%; top:0; left:0;">
-            <div style="position: absolute; top: 10px; left: 50%; transform: translateX(-50%); color: red; font-weight: bold; font-size: 1.2rem;">N</div>
-            <div style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); color: black; font-weight: bold; font-size: 1.2rem;">S</div>
-            <div style="position: absolute; top: 50%; right: 10px; transform: translateY(-50%); color: black; font-weight: bold; font-size: 1.2rem;">E</div>
-            <div style="position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: black; font-weight: bold; font-size: 1.2rem;">W</div>
-            <div style="position: absolute; top: 15%; left: 80%; color: #3498db; font-size: 0.8rem; font-weight: bold;">60</div>
-            <div style="position: absolute; top: 80%; left: 80%; color: #3498db; font-size: 0.8rem; font-weight: bold;">120</div>
-            <div style="position: absolute; top: 80%; left: 15%; color: #3498db; font-size: 0.8rem; font-weight: bold;">240</div>
-            <div style="position: absolute; top: 15%; left: 15%; color: #3498db; font-size: 0.8rem; font-weight: bold;">300</div>
-        </div>
-
-        <div id="qibla-needle" style="width: 100%; height: 100%; position: absolute; top:0; left:0; transition: transform 0.2s cubic-bezier(0.1, 0.5, 0.5, 1);">
-            <div id="kaaba-marker" style="position: absolute; top: 35px; left: 50%; transform: translateX(-50%); z-index: 10;">
-                <img src="https://cdn-icons-png.flaticon.com/512/447/447031.png" style="width: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));" alt="K">
-            </div>
-            <div id="green-arrow" style="width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 25px solid #2ecc71; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);"></div>
-            <div style="width: 4px; height: 100px; background: #2ecc71; position: absolute; top: 30px; left: 50%; transform: translateX(-50%); opacity: 0.3;"></div>
-        </div>
-
-        <div style="width: 45px; height: 45px; background: #3498db; border: 4px solid white; border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 15; box-shadow: 0 4px 8px rgba(0,0,0,0.2);"></div>
+<div class="wrap">
+  <div class="panel">
+    <label>📍 ابحث عن مدينتك في أي دولة:</label>
+    <div class="row">
+      <input id="cityQuery" placeholder="مثال: الرياض، دبي، إسطنبول، لندن">
+      <button class="btn" onclick="searchCity()">بحث</button>
     </div>
+    <div id="results"></div>
+    <button class="btn gold full" onclick="useGPS()">🌐 تحديد موقعي تلقائيًا (GPS)</button>
+    <label style="margin-top:12px">⚙️ طريقة الحساب:</label>
+    <select id="method" onchange="changeMethod()">
+      <option value="">تلقائي حسب موقعك</option>
+      <option value="4">أم القرى (السعودية)</option>
+      <option value="5">الهيئة المصرية</option>
+      <option value="3">رابطة العالم الإسلامي</option>
+      <option value="2">أمريكا الشمالية (ISNA)</option>
+      <option value="1">جامعة كراتشي</option>
+      <option value="9">الكويت</option>
+      <option value="10">قطر</option>
+      <option value="13">تركيا (ديانت)</option>
+    </select>
+  </div>
 
-    <p id="qibla-status" style="font-size: 0.9rem; color: #7f8c8d; margin-bottom: 15px;">اجعل الهاتف في وضع أفقي تماماً</p>
-    <button onclick="activateQiblaMaster()" style="background: #a4be35; color: white; border: none; padding: 12px 40px; border-radius: 50px; font-weight: bold; cursor: pointer; font-size: 1.1rem; box-shadow: 0 5px 15px rgba(164, 190, 53, 0.3);">تفعيل البوصلة</button>
+  <div id="msg"></div>
+  <div id="prayers-list"></div>
 </div>
 
-<main id="app-container">
-    <div class="control-panel">
-        <label>📍 اختر المحافظة (مصر):</label>
-        <select id="citySelect" onchange="loadByManualCity()">
-            <option value="Cairo">القاهرة</option>
-            <option value="Alexandria">الإسكندرية</option>
-            <option value="Giza">الجيزة</option>
-            <option value="Dakahlia">الدقهلية</option>
-            <option value="Red Sea">البحر الأحمر</option>
-            <option value="Beheira">البحيرة</option>
-            <option value="Fayoum">الفيوم</option>
-            <option value="Gharbia">الغربية</option>
-            <option value="Ismailia">الإسماعيلية</option>
-            <option value="Monufia">المنوفية</option>
-            <option value="Minya">المنيا</option>
-            <option value="Qalyubia">القليوبية</option>
-            <option value="New Valley">الوادي الجديد</option>
-            <option value="Sharqia">الشرقية</option>
-            <option value="Suez">السويس</option>
-            <option value="Aswan">أسوان</option>
-            <option value="Assiut">أسيوط</option>
-            <option value="Beni Suef">بني سويف</option>
-            <option value="Port Said">بورسعيد</option>
-            <option value="Damietta">دمياط</option>
-            <option value="South Sinai">جنوب سيناء</option>
-            <option value="Kafr El Sheikh">كفر الشيخ</option>
-            <option value="Matrouh">مطروح</option>
-            <option value="Luxor">الأقصر</option>
-            <option value="Qena">قنا</option>
-            <option value="North Sinai">شمال سيناء</option>
-            <option value="Sohag">سوهاج</option>
-        </select>
-
-        <button class="gps-btn" onclick="loadByGPS()">
-            <span>🌐 تحديد تلقائي عبر الموقع (GPS)</span>
-        </button>
+<div class="qibla">
+  <h3>اتجاه القبلة: <span id="qibla-angle-text">...</span>°</h3>
+  <div id="current-degree">0°</div>
+  <div id="compass-container">
+    <div class="dir" style="top:8px;left:50%;transform:translateX(-50%);color:red">N</div>
+    <div class="dir" style="bottom:8px;left:50%;transform:translateX(-50%)">S</div>
+    <div class="dir" style="top:50%;right:10px;transform:translateY(-50%)">E</div>
+    <div class="dir" style="top:50%;left:10px;transform:translateY(-50%)">W</div>
+    <div id="qibla-needle">
+      <div id="kaaba">🕋</div>
+      <div id="green-arrow"></div>
     </div>
-
-    <div id="prayers-list"></div>
-</main>
+    <div class="dot"></div>
+  </div>
+  <p id="qibla-status">اجعل الهاتف في وضع أفقي تمامًا</p>
+  <button class="btn" onclick="activateQibla()">تفعيل البوصلة</button>
+</div>
 
 <nav class="bottom-nav">
-    <a href="index.html" class="nav-btn">📖 الأذكار</a>
-    <a href="#" class="nav-btn active">🕋 المواقيت</a>
+  <a href="index.html" class="nav-btn">📖 الأذكار</a>
+  <a href="#" class="nav-btn active">🕋 المواقيت</a>
+  <a href="library.html" class="nav-btn">📚 المكتبة</a>
 </nav>
 
 <script>
-    const prayerAr = { "Fajr": "الفجر", "Sunrise": "الشروق", "Dhuhr": "الظهر", "Asr": "العصر", "Maghrib": "المغرب", "Isha": "العشاء" };
+const NAMES = {Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
+const LS = 'prayer_v2';
+let state = {};
+try { state = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { state = {}; }
+function save() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+const $ = id => document.getElementById(id);
 
-    // وظيفة لتحويل الوقت من 24 إلى 12 ساعة (ص/م)
-    function formatTo12Hr(time) {
-        let [hrs, mins] = time.split(':');
-        hrs = parseInt(hrs);
-        let period = hrs >= 12 ? 'م' : 'ص';
-        hrs = hrs % 12 || 12;
-        return `${hrs}:${mins} ${period}`;
-    }
-
-    async function fetchAPI(url) {
-        try {
-            const res = await fetch(url);
-            const data = await res.json();
-            if(data.code === 200) display(data.data);
-        } catch (e) { alert("تأكد من اتصالك بالإنترنت"); }
-    }
-
-    function loadByManualCity() {
-        const city = document.getElementById('citySelect').value;
-        localStorage.setItem('savedCity', city);
-        fetchAPI(`https://api.aladhan.com/v1/timingsByCity?city=${city}&country=Egypt&method=5`);
-    }
-
-    function loadByGPS() {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(p => {
-                fetchAPI(`https://api.aladhan.com/v1/timings?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&method=5`);
-                localStorage.removeItem('savedCity'); // إزالة الحفظ اليدوي إذا استخدم GPS
-            }, () => alert("فشل تحديد الموقع، يرجى اختيار المحافظة يدوياً."));
-        }
-    }
-
-    function display(data) {
-        document.getElementById('hijri-date').innerText = `${data.date.hijri.day} ${data.date.hijri.month.ar} ${data.date.hijri.year} هـ`;
-        const list = document.getElementById('prayers-list');
-        list.innerHTML = '';
-        
-        const now = new Date();
-        const currentTime = now.getHours() * 60 + now.getMinutes();
-        let nextFound = false;
-
-        for (const [id, name] of Object.entries(prayerAr)) {
-            const timeRaw = data.timings[id];
-            const [h, m] = timeRaw.split(':');
-            const prayerTotalMins = parseInt(h) * 60 + parseInt(m);
-            
-            let cssClass = 'prayer-card';
-            if (!nextFound && prayerTotalMins > currentTime) {
-                cssClass += ' next-prayer';
-                nextFound = true;
-            }
-
-            list.innerHTML += `
-                <div class="${cssClass}">
-                    <span class="prayer-name">${name}</span>
-                    <span class="prayer-time">${formatTo12Hr(timeRaw)}</span>
-                </div>`;
-        }
-    }
-
-    window.onload = () => {
-        const saved = localStorage.getItem('savedCity');
-        if (saved) document.getElementById('citySelect').value = saved;
-        loadByManualCity();
-    };
-let targetAngle = 0;
-let isCalibrated = false;
-
-function activateQiblaMaster() {
-    const status = document.getElementById('qibla-status');
-    status.innerText = "جاري الحساب بدقة...";
-
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(pos => {
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-
-            // حساب زاوية القبلة الدقيق
-            const kLat = 21.4225;
-            const kLng = 39.8262;
-            const phiK = kLat * Math.PI / 180;
-            const phiU = lat * Math.PI / 180;
-            const lambdaDiff = (kLng - lng) * Math.PI / 180;
-
-            const y = Math.sin(lambdaDiff);
-            const x = Math.cos(phiU) * Math.tan(phiK) - Math.sin(phiU) * Math.cos(lambdaDiff);
-            targetAngle = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-
-            document.getElementById('qibla-angle-text').innerText = Math.round(targetAngle);
-            status.innerText = "تم التحديد. قم بتدوير الهاتف";
-            isCalibrated = true;
-            
-            startTracking();
-        }, () => {
-            status.innerText = "يرجى السماح بالوصول للموقع";
-        }, { enableHighAccuracy: true });
-    }
+function to12(t) {
+  let [h, m] = t.split(':'); h = parseInt(h, 10);
+  const s = h >= 12 ? 'م' : 'ص';
+  return (h % 12 || 12) + ':' + m + ' ' + s;
 }
 
+function nowIn(tz) {
+  const opt = {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
+  if (tz) opt.timeZone = tz;
+  let parts;
+  try { parts = new Intl.DateTimeFormat('en-CA', opt).formatToParts(new Date()); }
+  catch (e) { delete opt.timeZone; parts = new Intl.DateTimeFormat('en-CA', opt).formatToParts(new Date()); }
+  const o = {};
+  parts.forEach(p => o[p.type] = p.value);
+  return {y:+o.year, m:+o.month, d:+o.day, mins:(+o.hour)*60 + (+o.minute)};
+}
+
+function showMsg(t) { const m = $('msg'); m.textContent = t; m.style.display = t ? 'block' : 'none'; }
+
+function setPlace(p) {
+  state.place = p; state.months = {}; save();
+  $('results').innerHTML = '';
+  refresh();
+}
+
+function changeMethod() {
+  state.method = $('method').value; state.months = {}; save(); refresh();
+}
+
+async function searchCity() {
+  const q = $('cityQuery').value.trim();
+  if (!q) return;
+  const box = $('results'); box.textContent = 'جارٍ البحث...';
+  try {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=ar&name=' + encodeURIComponent(q));
+    const j = await r.json();
+    const list = j.results || [];
+    box.innerHTML = '';
+    if (!list.length) { box.textContent = 'لم أجد هذه المدينة، جرّب كتابتها بشكل آخر.'; return; }
+    list.forEach(x => {
+      const b = document.createElement('button');
+      b.textContent = [x.name, x.admin1, x.country].filter(Boolean).join('، ');
+      b.onclick = () => setPlace({name: b.textContent, lat: x.latitude, lng: x.longitude, tz: x.timezone});
+      box.appendChild(b);
+    });
+  } catch (e) { box.textContent = 'تعذّر البحث، تأكد من الاتصال بالإنترنت.'; }
+}
+
+function useGPS() {
+  if (!navigator.geolocation) { showMsg('المتصفح لا يدعم تحديد الموقع.'); return; }
+  showMsg('جارٍ تحديد موقعك...');
+  navigator.geolocation.getCurrentPosition(p => {
+    setPlace({name: 'موقعي الحالي', lat: p.coords.latitude, lng: p.coords.longitude,
+              tz: Intl.DateTimeFormat().resolvedOptions().timeZone});
+  }, () => showMsg('فشل تحديد الموقع. اسمح بالوصول للموقع أو ابحث عن مدينتك بالاسم.'),
+  {enableHighAccuracy: true, timeout: 15000});
+}
+
+const clean = t => String(t).split(' ')[0];
+
+async function getMonth(y, m) {
+  const key = y + '-' + m;
+  if (state.months && state.months[key]) return;
+  const p = state.place;
+  let url = 'https://api.aladhan.com/v1/calendar/' + y + '/' + m + '?latitude=' + p.lat + '&longitude=' + p.lng;
+  if (state.method) url += '&method=' + state.method;
+  const r = await fetch(url);
+  const j = await r.json();
+  if (j.code !== 200 || !Array.isArray(j.data)) throw new Error('bad data');
+  if (!p.tz && j.data[0] && j.data[0].meta) p.tz = j.data[0].meta.timezone;
+  state.months = state.months || {};
+  state.months[key] = j.data.map(x => {
+    const t = {};
+    Object.keys(NAMES).forEach(k => t[k] = clean(x.timings[k]));
+    const h = x.date.hijri;
+    return {d: +x.date.gregorian.day, h: h.day + ' ' + h.month.ar + ' ' + h.year + ' هـ', t: t};
+  });
+  save();
+}
+
+function render() {
+  const list = $('prayers-list');
+  const p = state.place;
+  if (!p) {
+    list.innerHTML = ''; $('place-name').textContent = '';
+    showMsg('ابحث عن مدينتك بالأعلى، أو اضغط تحديد موقعي تلقائيًا.');
+    return;
+  }
+  $('place-name').textContent = '📍 ' + p.name;
+  const n = nowIn(p.tz);
+  const days = (state.months && state.months[n.y + '-' + n.m]) || [];
+  const day = days.find(x => x.d === n.d);
+  if (!day) {
+    list.innerHTML = '';
+    showMsg('لا توجد مواقيت محفوظة لهذا اليوم. اتصل بالإنترنت مرة واحدة لتحميلها.');
+    return;
+  }
+  showMsg('');
+  $('hijri-date').textContent = day.h;
+  let next = null;
+  Object.keys(NAMES).forEach(k => {
+    const [h, m] = day.t[k].split(':');
+    if (!next && (+h) * 60 + (+m) > n.mins) next = k;
+  });
+  if (!next) next = 'Fajr';
+  list.innerHTML = '';
+  Object.keys(NAMES).forEach(k => {
+    const c = document.createElement('div');
+    c.className = 'prayer-card' + (k === next ? ' next' : '');
+    c.innerHTML = '<span class="pn">' + NAMES[k] + '</span><span class="pt">' + to12(day.t[k]) + '</span>';
+    list.appendChild(c);
+  });
+}
+
+async function refresh() {
+  render();
+  const p = state.place;
+  if (!p) return;
+  try {
+    const n = nowIn(p.tz);
+    await getMonth(n.y, n.m);
+    const n2 = nowIn(p.tz);
+    if (n2.d >= 24) {
+      const nm = n2.m === 12 ? 1 : n2.m + 1;
+      const ny = n2.m === 12 ? n2.y + 1 : n2.y;
+      await getMonth(ny, nm);
+    }
+    render();
+  } catch (e) { render(); }
+}
+
+window.addEventListener('load', () => {
+  $('method').value = state.method || '';
+  refresh();
+  setInterval(render, 60000);
+});
+
+let targetAngle = 0, calibrated = false;
+function activateQibla() {
+  const st = $('qibla-status');
+  st.textContent = 'جارٍ الحساب...';
+  if (!navigator.geolocation) { st.textContent = 'الجهاز لا يدعم تحديد الموقع'; return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    const pk = 21.4225 * Math.PI / 180, pu = lat * Math.PI / 180;
+    const dl = (39.8262 - lng) * Math.PI / 180;
+    const y = Math.sin(dl);
+    const x = Math.cos(pu) * Math.tan(pk) - Math.sin(pu) * Math.cos(dl);
+    targetAngle = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    $('qibla-angle-text').textContent = Math.round(targetAngle);
+    st.textContent = 'تم التحديد. أدِر الهاتف حتى يتجه السهم للأعلى';
+    calibrated = true;
+    startTracking();
+  }, () => { st.textContent = 'يرجى السماح بالوصول للموقع'; }, {enableHighAccuracy: true});
+}
+
+let tracking = false;
 function startTracking() {
-    const needle = document.getElementById('qibla-needle');
-    const degText = document.getElementById('current-degree');
-    const container = document.getElementById('compass-container');
-    const arrow = document.getElementById('green-arrow');
-
-    const handleOrientation = (event) => {
-        let heading = event.webkitCompassHeading || (360 - event.alpha);
-        
-        if (heading && isCalibrated) {
-            degText.innerText = Math.round(heading) + "°";
-            
-            // حساب الدوران
-            let rotate = (targetAngle - heading + 360) % 360;
-            needle.style.transform = `rotate(${rotate}deg)`;
-
-            // التغذية البصرية عند دقة الاتجاه (5 درجات انحراف)
-            if (Math.abs(rotate) < 5 || Math.abs(rotate) > 355) {
-                container.style.borderColor = "#f1c40f"; // لون ذهبي
-                arrow.style.borderBottomColor = "#f1c40f";
-                if (navigator.vibrate) navigator.vibrate(20); // اهتزاز خفيف للنجاح
-            } else {
-                container.style.borderColor = "#a4be35";
-                arrow.style.borderBottomColor = "#2ecc71";
-            }
-        }
-    };
-
-    const eventName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
-    window.addEventListener(eventName, handleOrientation, true);
+  if (tracking) return;
+  tracking = true;
+  const needle = $('qibla-needle'), deg = $('current-degree');
+  const box = $('compass-container'), arrow = $('green-arrow');
+  const handle = e => {
+    const heading = e.webkitCompassHeading || (360 - e.alpha);
+    if (!heading || !calibrated) return;
+    deg.textContent = Math.round(heading) + '°';
+    const rot = (targetAngle - heading + 360) % 360;
+    needle.style.transform = 'rotate(' + rot + 'deg)';
+    const ok = rot < 5 || rot > 355;
+    box.style.borderColor = ok ? '#f1c40f' : '#a4be35';
+    arrow.style.borderBottomColor = ok ? '#f1c40f' : '#2ecc71';
+    if (ok && navigator.vibrate) navigator.vibrate(20);
+  };
+  const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+  window.addEventListener(ev, handle, true);
 }
-
-
 </script>
 </body>
 </html>
