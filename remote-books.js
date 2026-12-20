@@ -28,9 +28,28 @@
         'كتاب التمنى', 'كتاب أخبار الآحاد', 'كتاب الاعتصام بالكتاب والسنة', 'كتاب التوحيد'
     ];
 
+    const MUSLIM_NAMES = [
+        'المقدمة', 'كتاب الإيمان', 'كتاب الطهارة', 'كتاب الحيض', 'كتاب الصلاة',
+        'كتاب المساجد ومواضع الصلاة', 'كتاب صلاة المسافرين وقصرها', 'كتاب الجمعة',
+        'كتاب صلاة العيدين', 'كتاب الاستسقاء', 'كتاب الكسوف', 'كتاب الجنائز', 'كتاب الزكاة',
+        'كتاب الصيام', 'كتاب الاعتكاف', 'كتاب الحج', 'كتاب النكاح', 'كتاب الرضاع',
+        'كتاب الطلاق', 'كتاب اللعان', 'كتاب العتق', 'كتاب البيوع', 'كتاب المساقاة',
+        'كتاب الفرائض', 'كتاب الهبات', 'كتاب الوصية', 'كتاب النذر', 'كتاب الأيمان',
+        'كتاب القسامة والمحاربين والقصاص والديات', 'كتاب الحدود', 'كتاب الأقضية',
+        'كتاب اللقطة', 'كتاب الجهاد والسير', 'كتاب الإمارة',
+        'كتاب الصيد والذبائح وما يؤكل من الحيوان', 'كتاب الأضاحي', 'كتاب الأشربة',
+        'كتاب اللباس والزينة', 'كتاب الآداب', 'كتاب السلام', 'كتاب الألفاظ من الأدب وغيرها',
+        'كتاب الشعر', 'كتاب الرؤيا', 'كتاب الفضائل', 'كتاب فضائل الصحابة',
+        'كتاب البر والصلة والآداب', 'كتاب القدر', 'كتاب العلم',
+        'كتاب الذكر والدعاء والتوبة والاستغفار', 'كتاب الرقاق', 'كتاب التوبة',
+        'كتاب صفات المنافقين وأحكامهم', 'كتاب صفة القيامة والجنة والنار',
+        'كتاب الجنة وصفة نعيمها وأهلها', 'كتاب الفتن وأشراط الساعة',
+        'كتاب الزهد والرقائق', 'كتاب التفسير'
+    ];
+
     const BOOKS = {
-        bukhari:  { ed: 'ara-bukhari',  alt: 'ara-bukhari1',  title: 'صحيح البخاري',  author: 'الإمام البخاري', names: BUKHARI_NAMES },
-        muslim:   { ed: 'ara-muslim',   alt: 'ara-muslim1',   title: 'صحيح مسلم',     author: 'الإمام مسلم' },
+        bukhari:  { ed: 'ara-bukhari',  alt: 'ara-bukhari1',  title: 'صحيح البخاري',  author: 'الإمام البخاري', names: BUKHARI_NAMES, base: 1 },
+        muslim:   { ed: 'ara-muslim',   alt: 'ara-muslim1',   title: 'صحيح مسلم',     author: 'الإمام مسلم', names: MUSLIM_NAMES, base: 0, strict: true },
         abudawud: { ed: 'ara-abudawud', alt: 'ara-abudawud1', title: 'سنن أبي داود',  author: 'الإمام أبو داود' },
         tirmidhi: { ed: 'ara-tirmidhi', alt: 'ara-tirmidhi1', title: 'جامع الترمذي',  author: 'الإمام الترمذي' },
         nasai:    { ed: 'ara-nasai',    alt: 'ara-nasai1',    title: 'سنن النسائي',   author: 'الإمام النسائي' },
@@ -62,9 +81,13 @@
         throw lastErr;
     }
 
-    function nameFor(info, key, fallback) {
-        const i = Number(key) - 1;
-        return (info.names && info.names[i]) || fallback || ('القسم ' + key);
+    function nameFor(info, key, fallback, allow) {
+        if (allow && info.names) {
+            const base = info.base == null ? 1 : info.base;
+            const i = Number(key) - base;
+            if (info.names[i]) return info.names[i];
+        }
+        return fallback || ('القسم ' + key);
     }
 
     function buildGroups(hadiths, meta, info) {
@@ -79,8 +102,13 @@
 
         const groups = [];
         const extra = [];
+        let note = '';
 
         if (ranges.length) {
+            const allow = !info.strict || (info.names && info.names.length === ranges.length);
+            if (info.strict && !allow) {
+                note = ' ملاحظة: لم تُطبَّق أسماء الأبواب لأن عدد الأبواب في المصدر (' + ranges.length + ') يختلف عن القائمة (' + (info.names ? info.names.length : 0) + ').';
+            }
             const buckets = ranges.map(function () { return []; });
             hadiths.forEach(function (h) {
                 const n = Number(h.hadithnumber);
@@ -91,7 +119,7 @@
                 if (!placed) extra.push(h);
             });
             ranges.forEach(function (r, i) {
-                if (buckets[i].length) groups.push({ heading: r.key + '. ' + nameFor(info, r.key, r.name), items: buckets[i] });
+                if (buckets[i].length) groups.push({ heading: r.key + '. ' + nameFor(info, r.key, r.name, allow), items: buckets[i] });
             });
         } else {
             const byRef = new Map();
@@ -103,7 +131,7 @@
             });
             Array.from(byRef.keys()).sort(function (a, b) { return a - b; }).forEach(function (b) {
                 const nm = String(names[b] || '').trim();
-                groups.push({ heading: b + '. ' + nameFor(info, b, nm), items: byRef.get(b) });
+                groups.push({ heading: b + '. ' + nameFor(info, b, nm, !info.strict), items: byRef.get(b) });
             });
         }
 
@@ -115,7 +143,7 @@
         } else if (extra.length) {
             groups.push({ heading: 'أحاديث أخرى', items: extra });
         }
-        return groups;
+        return { groups: groups, note: note };
     }
 
     function convert(main, alt, info) {
@@ -126,8 +154,8 @@
         }
 
         let missing = 0;
-        const groups = buildGroups(hadiths, main.metadata || {}, info);
-        const chapters = groups.map(function (g) {
+        const built = buildGroups(hadiths, main.metadata || {}, info);
+        const chapters = built.groups.map(function (g) {
             const text = g.items.map(function (h) {
                 let t = String(h.text || '').trim();
                 if (!t) t = altMap.get(String(h.hadithnumber)) || '';
@@ -141,6 +169,7 @@
 
         let intro = 'عدد الأحاديث: ' + hadiths.length + '. النص من مشروع hadith-api المفتوح.';
         if (missing) intro += ' تنبيه: ' + missing + ' حديثًا لم يتوفر نصها في المصدر وعُلّمت بوضوح.';
+        intro += built.note;
 
         return { title: info.title, author: info.author, intro: intro, chapters: chapters };
     }
@@ -161,4 +190,4 @@
         }
         return realFetch(input, init);
     };
-})(); 
+})();
