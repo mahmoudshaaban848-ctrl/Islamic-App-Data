@@ -48,16 +48,149 @@
     ];
 
     const BOOKS = {
-        bukhari:  { ed: 'ara-bukhari',  alt: 'ara-bukhari1',  title: 'صحيح البخاري',  author: 'الإمام البخاري', names: BUKHARI_NAMES, base: 1 },
-        muslim:   { ed: 'ara-muslim',   alt: 'ara-muslim1',   title: 'صحيح مسلم',     author: 'الإمام مسلم', names: MUSLIM_NAMES, base: 0, strict: true },
-        abudawud: { ed: 'ara-abudawud', alt: 'ara-abudawud1', title: 'سنن أبي داود',  author: 'الإمام أبو داود' },
-        tirmidhi: { ed: 'ara-tirmidhi', alt: 'ara-tirmidhi1', title: 'جامع الترمذي',  author: 'الإمام الترمذي' },
-        nasai:    { ed: 'ara-nasai',    alt: 'ara-nasai1',    title: 'سنن النسائي',   author: 'الإمام النسائي' },
-        ibnmajah: { ed: 'ara-ibnmajah', alt: 'ara-ibnmajah1', title: 'سنن ابن ماجه',  author: 'الإمام ابن ماجه' },
-        muwatta:  { ed: 'ara-malik',    alt: 'ara-malik1',    title: 'موطأ مالك',     author: 'الإمام مالك بن أنس' }
+        bukhari:  { ed: 'ara-bukhari',  alt: 'ara-bukhari1',  title: 'صحيح البخاري',  author: 'الإمام البخاري', names: BUKHARI_NAMES, base: 1, b2: ['bukhari'] },
+        muslim:   { ed: 'ara-muslim',   alt: 'ara-muslim1',   title: 'صحيح مسلم',     author: 'الإمام مسلم', names: MUSLIM_NAMES, base: 0, strict: true, b2: ['muslim'] },
+        abudawud: { ed: 'ara-abudawud', alt: 'ara-abudawud1', title: 'سنن أبي داود',  author: 'الإمام أبو داود', b2: ['abudawud'] },
+        tirmidhi: { ed: 'ara-tirmidhi', alt: 'ara-tirmidhi1', title: 'جامع الترمذي',  author: 'الإمام الترمذي', b2: ['tirmidhi'] },
+        nasai:    { ed: 'ara-nasai',    alt: 'ara-nasai1',    title: 'سنن النسائي',   author: 'الإمام النسائي', b2: ['nasai'] },
+        ibnmajah: { ed: 'ara-ibnmajah', alt: 'ara-ibnmajah1', title: 'سنن ابن ماجه',  author: 'الإمام ابن ماجه', b2: ['ibnmajah'] },
+        muwatta:  { ed: 'ara-malik',    alt: 'ara-malik1',    title: 'موطأ مالك',     author: 'الإمام مالك بن أنس', b2: ['malik', 'muwatta'] }
     };
 
     const realFetch = window.fetch.bind(window);
+
+    // ===== ملء الأحاديث الناقصة من مصدر ثانٍ (hadith-json) =====
+    const B2_BASE = 'https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@v1.2.0/db/by_book/the_9_books/';
+    const FILL_PREFIX = 'islamic_fill_v1_';
+
+    // مسح النسخ القديمة المحفوظة مرة واحدة عند تحديث هذا الملف
+    try {
+        if (localStorage.getItem('rb_version') !== '5') {
+            Object.keys(localStorage).forEach(function (k) {
+                if (k.indexOf('islamic_library_book_') === 0 || k.indexOf(FILL_PREFIX) === 0) localStorage.removeItem(k);
+            });
+            localStorage.setItem('rb_version', '5');
+        }
+    } catch (e) {}
+
+    function norm(s) {
+        return String(s || '')
+            .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+            .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+            .replace(/[^\u0621-\u064A\s]/g, ' ')
+            .replace(/\s+/g, ' ').trim();
+    }
+    function keyOf(s) { return norm(s).slice(0, 100); }
+
+    function missingRuns(items) {
+        const runs = [];
+        let i = 0;
+        while (i < items.length) {
+            if (!items[i].t) {
+                let j = i;
+                while (j + 1 < items.length && !items[j + 1].t) j++;
+                runs.push([i, j]);
+                i = j + 1;
+            } else i++;
+        }
+        return runs;
+    }
+
+    function getHadithsOf(raw) {
+        if (Array.isArray(raw)) return raw;
+        if (raw && Array.isArray(raw.hadiths)) return raw.hadiths;
+        if (raw && raw.data && Array.isArray(raw.data.hadiths)) return raw.data.hadiths;
+        return null;
+    }
+
+    // يحدد موضع الأحاديث الناقصة في المصدر الثاني بالحديث السابق واللاحق وعدد الأحاديث بينهما
+    function locateRun(bKeys, bMap, beforeKey, afterKey, L) {
+        const cands = [];
+        if (beforeKey) {
+            (bMap.get(beforeKey) || []).forEach(function (i) {
+                const p = i + 1;
+                if (afterKey) {
+                    if (bKeys[p + L] === afterKey) cands.push(p);
+                } else if (p + L === bKeys.length) {
+                    cands.push(p);
+                }
+            });
+        } else if (afterKey) {
+            (bMap.get(afterKey) || []).forEach(function (i) {
+                if (i - L === 0) cands.push(0);
+            });
+        }
+        return cands.length === 1 ? cands[0] : -1;
+    }
+
+    function fillFromSecond(items, bHadiths) {
+        const bKeys = bHadiths.map(function (h) { return keyOf(h && h.arabic); });
+        const bMap = new Map();
+        bKeys.forEach(function (k, i) {
+            if (!k) return;
+            if (!bMap.has(k)) bMap.set(k, []);
+            bMap.get(k).push(i);
+        });
+        const filled = {};
+        let count = 0;
+        missingRuns(items).forEach(function (r) {
+            const s = r[0], e = r[1], L = e - s + 1;
+            const before = s > 0 ? keyOf(items[s - 1].t) : '';
+            const after = e + 1 < items.length ? keyOf(items[e + 1].t) : '';
+            const p = locateRun(bKeys, bMap, before, after, L);
+            if (p < 0) return;
+            for (let k = 0; k < L; k++) {
+                const txt = String((bHadiths[p + k] && bHadiths[p + k].arabic) || '').trim();
+                if (!txt) return;
+            }
+            for (let k = 0; k < L; k++) {
+                filled[items[s + k].n] = String(bHadiths[p + k].arabic).trim();
+                count++;
+            }
+        });
+        return { filled: filled, count: count };
+    }
+
+    function readFill(key) {
+        try { return JSON.parse(localStorage.getItem(FILL_PREFIX + key)) || null; } catch (e) { return null; }
+    }
+    function writeFill(key, obj) {
+        try { localStorage.setItem(FILL_PREFIX + key, JSON.stringify(obj)); } catch (e) {}
+    }
+
+    async function loadSecond(info) {
+        const slugs = info.b2 || [];
+        for (const slug of slugs) {
+            try {
+                const r = await realFetch(B2_BASE + slug + '.json');
+                if (!r.ok) continue;
+                const raw = await r.json();
+                const arr = getHadithsOf(raw);
+                if (arr && arr.length) return arr;
+            } catch (e) {}
+        }
+        return null;
+    }
+
+    // يرجع خريطة: رقم الحديث -> النص المكتمل من المصدر الثاني
+    async function getFill(bookKey, info, hadiths, altMap) {
+        const items = hadiths.map(function (h) {
+            const own = String(h.text || '').trim() || altMap.get(String(h.hadithnumber)) || '';
+            return { n: String(h.hadithnumber), t: own };
+        });
+        if (!missingRuns(items).length) return { map: new Map(), count: 0, note: '' };
+
+        let saved = readFill(bookKey);
+        if (!saved) {
+            const bHadiths = await loadSecond(info);
+            if (!bHadiths) return { map: new Map(), count: 0, note: ' تعذّر جلب المصدر الثاني لإكمال الناقص.' };
+            const res = fillFromSecond(items, bHadiths);
+            saved = { filled: res.filled, count: res.count };
+            writeFill(bookKey, saved);
+        }
+        const map = new Map(Object.keys(saved.filled || {}).map(function (n) { return [n, saved.filled[n]]; }));
+        return { map: map, count: saved.count || map.size, note: '' };
+    }
 
     async function getRaw(ed) {
         const urls = [BASE + ed + '.min.json', BASE + ed + '.json'];
@@ -146,7 +279,7 @@
         return { groups: groups, note: note };
     }
 
-    function convert(main, alt, info) {
+    function convert(main, alt, info, fill) {
         const hadiths = main.hadiths || [];
         const altMap = new Map();
         if (alt && alt.hadiths) {
@@ -159,6 +292,7 @@
             const text = g.items.map(function (h) {
                 let t = String(h.text || '').trim();
                 if (!t) t = altMap.get(String(h.hadithnumber)) || '';
+                if (!t && fill && fill.map.has(String(h.hadithnumber))) t = fill.map.get(String(h.hadithnumber));
                 if (!t) { t = MISSING; missing++; }
                 return h.hadithnumber + ' - ' + t;
             }).join('\n\n');
@@ -168,7 +302,9 @@
         if (!chapters.length) throw new Error('empty book');
 
         let intro = 'عدد الأحاديث: ' + hadiths.length + '. النص من مشروع hadith-api المفتوح.';
-        if (missing) intro += ' تنبيه: ' + missing + ' حديثًا لم يتوفر نصها في المصدر وعُلّمت بوضوح.';
+        if (fill && fill.count) intro += ' اكتمل نص ' + fill.count + ' حديثًا من مصدر ثانٍ (hadith-json) بعد التحقق من موضعها.';
+        if (missing) intro += ' تنبيه: ' + missing + ' حديثًا لم يتوفر نصها وعُلّمت بوضوح.';
+        if (fill && fill.note) intro += fill.note;
         intro += built.note;
 
         return { title: info.title, author: info.author, intro: intro, chapters: chapters };
@@ -176,14 +312,21 @@
 
     window.fetch = function (input, init) {
         const url = typeof input === 'string' ? input : ((input && input.url) || '');
-        const m = url.match(/books\/([a-z_]+)\.json/);
+        const m = url.match(/(?:^|\/)books\/([a-z_]+)\.json/);
         if (m && BOOKS[m[1]]) {
-            const info = BOOKS[m[1]];
+            const key = m[1];
+            const info = BOOKS[key];
             return Promise.all([
                 getRaw(info.ed),
                 getRaw(info.alt).catch(function () { return null; })
-            ]).then(function (res) {
-                return new Response(JSON.stringify(convert(res[0], res[1], info)), {
+            ]).then(async function (res) {
+                const altMap = new Map();
+                if (res[1] && res[1].hadiths) {
+                    res[1].hadiths.forEach(function (h) { altMap.set(String(h.hadithnumber), String(h.text || '').trim()); });
+                }
+                let fill = null;
+                try { fill = await getFill(key, info, res[0].hadiths || [], altMap); } catch (e) { fill = null; }
+                return new Response(JSON.stringify(convert(res[0], res[1], info, fill)), {
                     status: 200, headers: { 'Content-Type': 'application/json' }
                 });
             });
