@@ -65,11 +65,11 @@
 
     // مسح النسخ القديمة المحفوظة مرة واحدة عند تحديث هذا الملف
     try {
-        if (localStorage.getItem('rb_version') !== '5') {
+        if (localStorage.getItem('rb_version') !== '6') {
             Object.keys(localStorage).forEach(function (k) {
                 if (k.indexOf('islamic_library_book_') === 0 || k.indexOf(FILL_PREFIX) === 0) localStorage.removeItem(k);
             });
-            localStorage.setItem('rb_version', '5');
+            localStorage.setItem('rb_version', '6');
         }
     } catch (e) {}
 
@@ -103,48 +103,67 @@
         return null;
     }
 
-    // يحدد موضع الأحاديث الناقصة في المصدر الثاني بالحديث السابق واللاحق وعدد الأحاديث بينهما
-    function locateRun(bKeys, bMap, beforeKey, afterKey, L) {
-        const cands = [];
-        if (beforeKey) {
-            (bMap.get(beforeKey) || []).forEach(function (i) {
-                const p = i + 1;
-                if (afterKey) {
-                    if (bKeys[p + L] === afterKey) cands.push(p);
-                } else if (p + L === bKeys.length) {
-                    cands.push(p);
-                }
+    // يطابق حديثًا بالمصدر الثاني: تطابق تام فريد، وإلا تشابه كلمات عالٍ وفريد
+    function makeMatcher(bHadiths) {
+        const full = new Map(), index = new Map();
+        const sets = bHadiths.map(function (h, i) {
+            const t = norm(h && h.arabic);
+            if (t) full.set(t, full.has(t) ? -1 : i);
+            const set = new Set(t ? t.split(' ') : []);
+            set.forEach(function (w) {
+                if (!index.has(w)) index.set(w, []);
+                index.get(w).push(i);
             });
-        } else if (afterKey) {
-            (bMap.get(afterKey) || []).forEach(function (i) {
-                if (i - L === 0) cands.push(0);
+            return set;
+        });
+        return function (text) {
+            const t = norm(text);
+            const exact = full.get(t);
+            if (exact >= 0) return exact;
+            const words = Array.from(new Set(t.split(' ')));
+            if (words.length < 8) return -1; // النص القصير لا يُعتمد عليه
+            const cands = new Set();
+            words.filter(function (w) { return index.has(w); })
+                .sort(function (x, y) { return index.get(x).length - index.get(y).length; })
+                .slice(0, 6)
+                .forEach(function (w) { index.get(w).forEach(function (i) { cands.add(i); }); });
+            let best = -1, bestScore = 0, second = 0;
+            cands.forEach(function (i) {
+                let common = 0;
+                words.forEach(function (w) { if (sets[i].has(w)) common++; });
+                const score = common / (words.length + sets[i].size - common);
+                if (score > bestScore) { second = bestScore; bestScore = score; best = i; }
+                else if (score > second) second = score;
             });
+            return (bestScore >= 0.85 && bestScore - second >= 0.05) ? best : -1;
+        };
+    }
+
+    // أقرب حديث موثوق قبل الفجوة أو بعدها (حتى 5 أحاديث)
+    function findAnchor(items, match, from, step) {
+        for (let n = 0, i = from; n < 5 && i >= 0 && i < items.length; n++, i += step) {
+            if (!items[i].t) continue;
+            const j = match(items[i].t);
+            if (j >= 0) return { i: i, j: j };
         }
-        return cands.length === 1 ? cands[0] : -1;
+        return null;
     }
 
     function fillFromSecond(items, bHadiths) {
-        const bKeys = bHadiths.map(function (h) { return keyOf(h && h.arabic); });
-        const bMap = new Map();
-        bKeys.forEach(function (k, i) {
-            if (!k) return;
-            if (!bMap.has(k)) bMap.set(k, []);
-            bMap.get(k).push(i);
-        });
+        const match = makeMatcher(bHadiths);
         const filled = {};
         let count = 0;
         missingRuns(items).forEach(function (r) {
-            const s = r[0], e = r[1], L = e - s + 1;
-            const before = s > 0 ? keyOf(items[s - 1].t) : '';
-            const after = e + 1 < items.length ? keyOf(items[e + 1].t) : '';
-            const p = locateRun(bKeys, bMap, before, after, L);
-            if (p < 0) return;
-            for (let k = 0; k < L; k++) {
-                const txt = String((bHadiths[p + k] && bHadiths[p + k].arabic) || '').trim();
-                if (!txt) return;
-            }
-            for (let k = 0; k < L; k++) {
-                filled[items[s + k].n] = String(bHadiths[p + k].arabic).trim();
+            const s = r[0], e = r[1];
+            const before = findAnchor(items, match, s - 1, -1);
+            const after = findAnchor(items, match, e + 1, 1);
+            // يُشترط مرجعان يتفقان على الموضع نفسه، وإلا تُترك الفجوة كما هي
+            if (!before || !after || after.j - before.j !== after.i - before.i) return;
+            for (let k = s; k <= e; k++) {
+                const h = bHadiths[before.j + (k - before.i)];
+                const txt = String((h && h.arabic) || '').trim();
+                if (!txt) continue;
+                filled[items[k].n] = txt;
                 count++;
             }
         });
