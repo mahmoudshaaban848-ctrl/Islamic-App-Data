@@ -6,7 +6,7 @@
     <title>مجمع الكتب الإسلامية</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a4d3e">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --primary-color: #1a4d3e;
@@ -292,10 +292,72 @@
         }
 
         .chapter-content {
-            white-space: pre-line;
+            white-space: pre-wrap;
             font-size: 1rem;
-            line-height: 1.9;
+            line-height: 2.15;
             color: var(--text-main);
+            font-family: 'Amiri', 'Noto Naskh Arabic', serif;
+            text-align: justify;
+        }
+
+        .hadith-entry {
+            margin: 0 0 1.25em;
+            overflow-wrap: anywhere;
+        }
+
+        .hadith-number {
+            display: block;
+            margin-bottom: 0.2em;
+            color: var(--primary-color);
+            font-family: 'Cairo', sans-serif;
+            font-size: 0.82em;
+            font-weight: 700;
+        }
+
+        #reader-overlay.night-mode .hadith-number {
+            color: var(--accent-color);
+        }
+
+        .reader-search {
+            flex: 1 1 100%;
+        }
+
+        .reader-search input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            background: var(--white);
+            color: var(--text-main);
+            font: 0.9rem 'Cairo', sans-serif;
+        }
+
+        .search-results {
+            max-height: 30vh;
+            overflow-y: auto;
+            margin-bottom: 14px;
+        }
+
+        .search-result {
+            display: block;
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 10px 12px;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            background: var(--white);
+            color: var(--text-main);
+            text-align: right;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .search-result-text {
+            display: block;
+            margin-top: 5px;
+            font-family: 'Amiri', 'Noto Naskh Arabic', serif;
+            line-height: 1.9;
         }
 
         .reader-footer-nav {
@@ -503,6 +565,9 @@
     </div>
 
     <div class="reader-toolbar">
+        <label class="reader-search">
+            <input id="book-search" type="search" placeholder="ابحث في أحاديث الكتاب..." autocomplete="off" aria-label="ابحث في أحاديث الكتاب">
+        </label>
         <select id="chapter-select" class="chapter-select" aria-label="اختر الفصل أو الباب"></select>
         <div class="reader-tools-group">
             <button type="button" class="tool-btn" id="font-dec-btn">A-</button>
@@ -514,6 +579,7 @@
 
     <div class="reader-body" id="reader-body">
         <div class="book-intro-card" id="reader-intro"></div>
+        <div class="search-results" id="book-search-results" hidden></div>
         <div class="chapter-card">
             <h4 class="chapter-heading" id="chapter-heading"></h4>
             <div class="chapter-content" id="chapter-content"></div>
@@ -534,8 +600,8 @@
 <script src="remote-books.js"></script>
 <script>
 (function () {
-    const STORAGE_PREFIX = 'islamic_library_book_v2_';
-    const OLD_PREFIX = 'islamic_library_book_v1_';
+    const STORAGE_PREFIX = 'islamic_library_book_v3_';
+    const OLD_PREFIXES = ['islamic_library_book_v1_', 'islamic_library_book_v2_'];
     const POS_PREFIX = 'islamic_library_pos_v1_';
     const PREFS_KEY = 'islamic_library_prefs_v1';
 
@@ -554,6 +620,8 @@
     const fontDecBtn = document.getElementById('font-dec-btn');
     const themeBtn = document.getElementById('night-toggle-btn');
     const copyBtn = document.getElementById('copy-text-btn');
+    const searchInput = document.getElementById('book-search');
+    const searchResults = document.getElementById('book-search-results');
     const availableBooks = new Set([
         'bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah', 'muwatta'
     ]);
@@ -578,7 +646,9 @@
     // تنظيف النسخ القديمة المحفوظة (كانت تحتوي نصوصًا ناقصة)
     try {
         Object.keys(localStorage).forEach(function (k) {
-            if (k.indexOf(OLD_PREFIX) === 0) localStorage.removeItem(k);
+            if (OLD_PREFIXES.some(function (prefix) { return k.indexOf(prefix) === 0; })) {
+                localStorage.removeItem(k);
+            }
         });
     } catch (e) {}
 
@@ -616,7 +686,8 @@
             const raw = localStorage.getItem(getStorageKey(bookKey));
             if (!raw) return null;
             const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.chapters) && parsed.chapters.length > 0) {
+            if (parsed && Array.isArray(parsed.chapters) && parsed.chapters.length > 0 &&
+                parsed.chapters.every(function (chapter) { return Array.isArray(chapter.items); })) {
                 return parsed;
             }
             return null;
@@ -691,6 +762,11 @@
     function showLoadingState(bookKey) {
         isOfflineNotice = false;
         currentBookData = null;
+        if (searchInput) searchInput.value = '';
+        if (searchResults) {
+            searchResults.replaceChildren();
+            searchResults.hidden = true;
+        }
         if (titleEl) titleEl.textContent = 'جاري تحميل الكتاب...';
         if (authorEl) authorEl.textContent = 'يرجى الانتظار';
         if (introEl) introEl.textContent = 'يتم الآن تنزيل الكتاب وحفظه على جهازك. التحميل الأول قد يستغرق دقيقة، وبعده يعمل الكتاب بدون إنترنت.';
@@ -711,6 +787,11 @@
     function showOfflineState(bookKey) {
         isOfflineNotice = true;
         currentBookData = null;
+        if (searchInput) searchInput.value = '';
+        if (searchResults) {
+            searchResults.replaceChildren();
+            searchResults.hidden = true;
+        }
         if (titleEl) titleEl.textContent = 'تعذّر فتح الكتاب';
         if (authorEl) authorEl.textContent = 'الكتاب غير محفوظ على الجهاز بعد';
         if (introEl) {
@@ -751,7 +832,19 @@
             chapterHeadingEl.textContent = ch.heading || ('الفصل ' + (currentChapterIndex + 1));
         }
         if (chapterTextEl) {
-            chapterTextEl.textContent = ch.text || '';
+            chapterTextEl.replaceChildren();
+            (ch.items || []).forEach(function (hadith, itemIndex) {
+                const entry = document.createElement('p');
+                entry.className = 'hadith-entry';
+                entry.id = 'hadith-' + currentChapterIndex + '-' + itemIndex;
+                const number = document.createElement('span');
+                number.className = 'hadith-number';
+                number.textContent = hadith.number;
+                const text = document.createElement('span');
+                text.textContent = hadith.text;
+                entry.append(number, text);
+                chapterTextEl.appendChild(entry);
+            });
         }
         if (readerBodyEl) {
             readerBodyEl.scrollTop = 0;
@@ -783,6 +876,11 @@
             });
             chapterSelect.disabled = false;
         }
+        if (searchInput) searchInput.value = '';
+        if (searchResults) {
+            searchResults.replaceChildren();
+            searchResults.hidden = true;
+        }
 
         applyFontSize();
         const startAt = currentBookKey ? getSavedPos(currentBookKey) : 0;
@@ -802,6 +900,45 @@
         }
         saveBookToCache(bookKey, data);
         return data;
+    }
+
+    function normalizeSearchText(text) {
+        return String(text || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+    }
+
+    function searchBook(query) {
+        if (!searchResults || !currentBookData) return;
+        const term = normalizeSearchText(query.trim());
+        searchResults.replaceChildren();
+        searchResults.hidden = !term;
+        if (!term) return;
+
+        let count = 0;
+        currentBookData.chapters.forEach(function (chapter, chapterIndex) {
+            (chapter.items || []).forEach(function (hadith, itemIndex) {
+                if (!normalizeSearchText(hadith.text).includes(term) || count >= 50) return;
+                const result = document.createElement('button');
+                result.type = 'button';
+                result.className = 'search-result';
+                result.dataset.chapterIndex = String(chapterIndex);
+                result.dataset.itemIndex = String(itemIndex);
+                const label = document.createElement('strong');
+                label.textContent = chapter.heading + ' - الحديث ' + hadith.number;
+                const text = document.createElement('span');
+                text.className = 'search-result-text';
+                text.textContent = hadith.text;
+                result.append(label, text);
+                searchResults.appendChild(result);
+                count++;
+            });
+        });
+
+        if (!count) searchResults.textContent = 'لا توجد نتائج مطابقة.';
+        else if (count === 50) {
+            const note = document.createElement('p');
+            note.textContent = 'تُعرض أول 50 نتيجة. أضف كلمات أخرى لتضييق البحث.';
+            searchResults.appendChild(note);
+        }
     }
 
     async function handleBookOpen(bookKey) {
@@ -840,6 +977,24 @@
         chapterSelect.addEventListener('change', function () {
             if (isOfflineNotice || !currentBookData) return;
             renderChapter(parseInt(chapterSelect.value, 10) || 0);
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            searchBook(searchInput.value);
+        });
+    }
+
+    if (searchResults) {
+        searchResults.addEventListener('click', function (event) {
+            const result = event.target.closest('.search-result');
+            if (!result) return;
+            const chapterIndex = Number(result.dataset.chapterIndex);
+            const itemIndex = Number(result.dataset.itemIndex);
+            renderChapter(chapterIndex);
+            const entry = document.getElementById('hadith-' + chapterIndex + '-' + itemIndex);
+            if (entry) entry.scrollIntoView({ block: 'center' });
         });
     }
 
@@ -900,7 +1055,10 @@
         copyBtn.addEventListener('click', async function () {
             if (!currentBookData || !currentBookData.chapters[currentChapterIndex]) return;
             const ch = currentBookData.chapters[currentChapterIndex];
-            const payload = (ch.heading ? ch.heading + '\n\n' : '') + (ch.text || '');
+            const payload = (ch.heading ? ch.heading + '\n\n' : '') +
+                (ch.items || []).map(function (hadith) {
+                    return hadith.number + ' - ' + hadith.text;
+                }).join('\n\n');
             try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     await navigator.clipboard.writeText(payload);
